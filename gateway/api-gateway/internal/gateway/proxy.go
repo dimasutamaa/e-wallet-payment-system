@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"api-gateway/internal/utils"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -24,6 +25,16 @@ func NewProxy(target string) gin.HandlerFunc {
 	stripPrefix := http.StripPrefix("/api/v1", proxy)
 
 	return func(c *gin.Context) {
+		if value, exists := c.Get("claims"); exists {
+			claims := value.(*utils.Claims)
+
+			c.Request.Header.Set("X-User-ID", claims.UserID)
+
+			if forwardTokenID, _ := c.Get("forwardTokenID"); forwardTokenID == true {
+				c.Request.Header.Set("X-Token-ID", claims.TokenID)
+			}
+		}
+
 		stripPrefix.ServeHTTP(c.Writer, c.Request)
 	}
 }

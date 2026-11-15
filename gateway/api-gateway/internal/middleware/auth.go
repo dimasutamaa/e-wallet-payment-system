@@ -83,11 +83,12 @@ func (m *AuthMiddleware) authenticate(c *gin.Context) (*utils.Claims, bool) {
 
 func (m *AuthMiddleware) Auth() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		_, ok := m.authenticate(c)
+		claims, ok := m.authenticate(c)
 		if !ok {
 			return
 		}
 
+		c.Set("claims", claims)
 		c.Next()
 	}
 }
@@ -99,8 +100,8 @@ func (m *AuthMiddleware) LogoutAuth() gin.HandlerFunc {
 			return
 		}
 
-		c.Request.Header.Set("X-User-ID", claims.UserID)
-		c.Request.Header.Set("X-Token-ID", claims.TokenID)
+		c.Set("claims", claims)
+		c.Set("forwardTokenID", true)
 		c.Next()
 	}
 }
