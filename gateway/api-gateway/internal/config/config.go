@@ -5,8 +5,9 @@ import (
 )
 
 type GlobalConfig struct {
-	AuthServiceBaseURL string
-	JWTSecret          []byte
+	AuthServiceBaseURL   string
+	WalletServiceBaseURL string
+	JWTSecret            []byte
 }
 
 type RedisConfig struct {
@@ -17,8 +18,9 @@ type RedisConfig struct {
 
 func LoadGlobalConfig() *GlobalConfig {
 	return &GlobalConfig{
-		AuthServiceBaseURL: utils.GetEnvOrFatal("AUTH_SERVICE_BASE_URL"),
-		JWTSecret:          []byte(utils.GetEnvOrFatal("JWT_SECRET")),
+		AuthServiceBaseURL:   utils.GetEnvOrFatal("AUTH_SERVICE_BASE_URL"),
+		WalletServiceBaseURL: utils.GetEnvOrFatal("WALLET_SERVICE_BASE_URL"),
+		JWTSecret:            []byte(utils.GetEnvOrFatal("JWT_SECRET")),
 	}
 }
 

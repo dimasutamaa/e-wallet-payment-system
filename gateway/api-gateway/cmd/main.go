@@ -42,6 +42,10 @@ func main() {
 	router.POST("/api/v1/auth/login", authProxy)
 	router.POST("/api/v1/auth/logout", authMiddleware.LogoutAuth(), authProxy)
 
+	// Wallet Service
+	walletProxy := gateway.NewProxy(cfg.WalletServiceBaseURL)
+	router.GET("/api/v1/wallet/balance", authMiddleware.Auth(), walletProxy)
+
 	router.Run(":8080")
 }
 
