@@ -51,6 +51,11 @@ func main() {
 			log.Fatalf("[RabbitMQ] transfer result consumer stopped: %v", err)
 		}
 	}()
+	go func() {
+		if err := rabbitMQ.ConsumePaymentResults(); err != nil {
+			log.Fatalf("[RabbitMQ] payment result consumer stopped: %v", err)
+		}
+	}()
 
 	addr := utils.GetEnv("PORT", "8083")
 	if err := router.Run(":" + addr); err != nil {

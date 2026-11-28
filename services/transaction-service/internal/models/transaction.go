@@ -11,6 +11,8 @@ type Transaction struct {
 	Type        string `gorm:"not null"`
 	Status      string `gorm:"not null;index"`
 	Description string
+	ExpiresAt   *time.Time `gorm:"index"`
+	PaidAt      *time.Time
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }

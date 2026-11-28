@@ -11,5 +11,8 @@ func SetupRouter(router *gin.Engine, transactionHandler *handlers.TransactionHan
 	{
 		api.POST("/topup", transactionHandler.Topup)
 		api.POST("/transfer", transactionHandler.Transfer)
+		api.POST("/pay", transactionHandler.CreatePaymentRequest)
+		api.POST("/pay/:transactionID", transactionHandler.Pay)
+		api.GET("/pay/:transactionID", transactionHandler.GetPaymentRequest)
 	}
 }
