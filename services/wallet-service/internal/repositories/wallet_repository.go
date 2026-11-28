@@ -3,6 +3,7 @@ package repositories
 import (
 	"errors"
 	"sort"
+	"time"
 	"wallet-service/internal/models"
 
 	"gorm.io/gorm"
@@ -114,8 +115,69 @@ func (r *WalletRepository) Transfer(transactionID, fromUserID, toUserID string, 
 	})
 }
 
+func (r *WalletRepository) ProcessPayment(transactionID, userID string, amount int64, expiresAt time.Time) (*models.WalletPayment, error) {
+	var payment models.WalletPayment
+	err := r.db.Transaction(func(tx *gorm.DB) error {
+		var existing models.WalletPayment
+		err := tx.First(&existing, "transaction_id = ?", transactionID).Error
+		if err == nil {
+			if existing.UserID != userID || existing.Amount != amount {
+				return ErrPaymentIDConflict
+			}
+			payment = existing
+			return nil
+		}
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+
+		payment = models.WalletPayment{
+			TransactionID: transactionID,
+			UserID:        userID,
+			Amount:        amount,
+			Status:        "SUCCESS",
+		}
+		if !time.Now().Before(expiresAt) {
+			payment.Status = "EXPIRED"
+			payment.ErrorCode = "PAYMENT_EXPIRED"
+			payment.Error = "Payment request has expired"
+			return tx.Create(&payment).Error
+		}
+
+		var wallet models.Wallet
+		err = tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			First(&wallet, "user_id = ?", userID).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			payment.Status = "FAILED"
+			payment.ErrorCode = "WALLET_NOT_FOUND"
+			payment.Error = "Wallet not found"
+			return tx.Create(&payment).Error
+		}
+		if err != nil {
+			return err
+		}
+
+		if wallet.Balance < amount {
+			payment.Status = "FAILED"
+			payment.ErrorCode = "INSUFFICIENT_FUNDS"
+			payment.Error = "Insufficient wallet balance"
+			payment.NewBalance = wallet.Balance
+			return tx.Create(&payment).Error
+		}
+
+		wallet.Balance -= amount
+		if err := tx.Model(&wallet).UpdateColumn("balance", wallet.Balance).Error; err != nil {
+			return err
+		}
+		payment.NewBalance = wallet.Balance
+		return tx.Create(&payment).Error
+	})
+	return &payment, err
+}
+
 var (
 	ErrWalletNotFound     = errors.New("wallet not found")
 	ErrInsufficientFunds  = errors.New("insufficient funds")
 	ErrTransferIDConflict = errors.New("transaction ID already used for a different transfer")
+	ErrPaymentIDConflict  = errors.New("transaction ID already used for a different payment")
 )

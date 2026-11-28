@@ -2,6 +2,7 @@ package services
 
 import (
 	"errors"
+	"time"
 	"wallet-service/internal/dto"
 	"wallet-service/internal/models"
 	"wallet-service/internal/repositories"
@@ -64,6 +65,14 @@ func (s *WalletService) Transfer(transactionID, fromUserID, toUserID string, amo
 	return s.walletRepo.Transfer(transactionID, fromUserID, toUserID, amount)
 }
 
+func (s *WalletService) ProcessPayment(transactionID, userID string, amount int64, expiresAt time.Time) (*models.WalletPayment, error) {
+	if transactionID == "" || userID == "" || amount <= 0 {
+		return nil, ErrPaymentDetails
+	}
+	return s.walletRepo.ProcessPayment(transactionID, userID, amount, expiresAt)
+}
+
 var (
-	ErrSameWallet = errors.New("sender and recipient must be different")
+	ErrSameWallet     = errors.New("sender and recipient must be different")
+	ErrPaymentDetails = errors.New("payment details are invalid")
 )
