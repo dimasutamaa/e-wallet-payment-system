@@ -36,8 +36,10 @@ func (r *WalletRepository) FindByUserID(userID string) (*models.Wallet, error) {
 func (r *WalletRepository) Credit(userID string, amount int64) (int64, error) {
 	var wallet models.Wallet
 
-	result := r.db.Clauses(clause.Returning{}).
-		Model(&wallet).
+	result := r.db.Clauses(
+		clause.Returning{},
+		clause.Locking{Strength: "UPDATE"},
+	).Model(&wallet).
 		Where("user_id = ?", userID).
 		Update("balance", gorm.Expr("balance + ?", amount))
 
