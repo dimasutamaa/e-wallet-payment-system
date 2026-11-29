@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"errors"
+	"strings"
 	"time"
 	"transaction-service/internal/models"
 
@@ -20,13 +21,17 @@ func (r *TransactionRepository) Create(transaction *models.Transaction) error {
 	return r.db.Create(transaction).Error
 }
 
-func (r *TransactionRepository) UpdateStatus(trxID, status, msg string) error {
-	result := r.db.Model(&models.Transaction{}).
-		Where("id = ?", trxID).
-		Updates(map[string]interface{}{
-			"status":      status,
-			"description": msg,
-		})
+func (r *TransactionRepository) UpdateStatus(trxID, status, err string, paidAt *time.Time) error {
+	updates := map[string]interface{}{
+		"status":  status,
+		"paid_at": paidAt,
+	}
+
+	if status == "FAILED" && strings.TrimSpace(err) != "" {
+		updates["error_message"] = err
+	}
+
+	result := r.db.Model(&models.Transaction{}).Where("id = ?", trxID).Updates(updates)
 	if result.Error != nil {
 		return result.Error
 	}
@@ -80,23 +85,6 @@ func (r *TransactionRepository) StartPayment(trxID, userID string, now time.Time
 		return ErrPaymentExpired
 	}
 	return ErrPaymentAlreadyProcessed
-}
-
-func (r *TransactionRepository) UpdatePaymentResult(trxID, status, description string, paidAt *time.Time) error {
-	result := r.db.Model(&models.Transaction{}).
-		Where("id = ? AND type = ?", trxID, "PAYMENT").
-		Updates(map[string]interface{}{
-			"status":      status,
-			"description": description,
-			"paid_at":     paidAt,
-		})
-	if result.Error != nil {
-		return result.Error
-	}
-	if result.RowsAffected == 0 {
-		return gorm.ErrRecordNotFound
-	}
-	return nil
 }
 
 var (

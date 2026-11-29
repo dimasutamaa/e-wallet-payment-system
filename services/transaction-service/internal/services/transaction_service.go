@@ -73,7 +73,7 @@ func (s *TransactionService) Transfer(ctx context.Context, fromUserID, toUserID 
 		Amount:        amount,
 	}
 	if err := s.rabbitMQ.PublishTransfer(ctx, message); err != nil {
-		if updateErr := s.trxRepository.UpdateStatus(transaction.ID, "FAILED", ErrTransferPublish.Error()); updateErr != nil {
+		if updateErr := s.trxRepository.UpdateStatus(transaction.ID, "FAILED", ErrTransferPublish.Error(), nil); updateErr != nil {
 			return nil, errors.Join(ErrTransferPublish, err, updateErr)
 		}
 		return nil, errors.Join(ErrTransferPublish, err)
@@ -133,7 +133,7 @@ func (s *TransactionService) Pay(ctx context.Context, userID, transactionID stri
 	})
 	if err != nil {
 		if errors.Is(err, messaging.ErrPaymentPublish) {
-			updateErr := s.trxRepository.UpdatePaymentResult(transactionID, "FAILED", err.Error(), nil)
+			updateErr := s.trxRepository.UpdateStatus(transactionID, "FAILED", err.Error(), nil)
 			if updateErr != nil {
 				return nil, errors.Join(err, updateErr)
 			}
@@ -179,7 +179,7 @@ func (s *TransactionService) GetPaymentRequest(userID, transactionID string) (*d
 		return nil, errors.New("payment request is missing its expiry")
 	}
 	if transaction.Status == "REQUESTED" && !time.Now().Before(*transaction.ExpiresAt) {
-		if err := s.trxRepository.UpdatePaymentResult(transactionID, "EXPIRED", "Payment request has expired", nil); err != nil {
+		if err := s.trxRepository.UpdateStatus(transactionID, "EXPIRED", "Payment request has expired", nil); err != nil {
 			return nil, err
 		}
 		transaction.Status = "EXPIRED"

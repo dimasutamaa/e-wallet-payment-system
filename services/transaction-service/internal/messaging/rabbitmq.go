@@ -173,7 +173,7 @@ func (r *RabbitMQ) ConsumeTransferResults() error {
 			continue
 		}
 
-		err := r.repository.UpdateStatus(result.TransactionID, result.Status, result.Error)
+		err := r.repository.UpdateStatus(result.TransactionID, result.Status, result.Error, nil)
 		if err != nil {
 			log.Println("Failed to update transaction:", err)
 			message.Nack(false, true)
@@ -224,7 +224,7 @@ func (r *RabbitMQ) ConsumePaymentResults() error {
 			now := time.Now()
 			paidAt = &now
 		}
-		if err := r.repository.UpdatePaymentResult(result.TransactionID, result.Status, result.Error, paidAt); err != nil {
+		if err := r.repository.UpdateStatus(result.TransactionID, result.Status, result.Error, paidAt); err != nil {
 			log.Println("Failed to update payment:", err)
 			message.Nack(false, true)
 			continue
