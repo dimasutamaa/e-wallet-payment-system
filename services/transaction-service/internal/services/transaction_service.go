@@ -57,7 +57,7 @@ func (s *TransactionService) Transfer(ctx context.Context, fromUserID, toUserID 
 	transaction := &models.Transaction{
 		ID:       uuid.NewString(),
 		UserID:   fromUserID,
-		ToUserID: toUserID,
+		ToUserID: &toUserID,
 		Amount:   amount,
 		Type:     "TRANSFER",
 		Status:   "PENDING",
@@ -91,11 +91,11 @@ func (s *TransactionService) CreatePaymentRequest(userID string, request dto.Pay
 	transaction := &models.Transaction{
 		ID:          uuid.NewString(),
 		UserID:      userID,
-		MerchantID:  request.MerchantID,
+		MerchantID:  &request.MerchantID,
 		Amount:      request.Amount,
 		Type:        "PAYMENT",
 		Status:      "REQUESTED",
-		Description: request.Description,
+		Description: &request.Description,
 		ExpiresAt:   &expiresAt,
 	}
 	if err := s.trxRepository.Create(transaction); err != nil {
