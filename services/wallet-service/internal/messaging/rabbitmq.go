@@ -247,9 +247,9 @@ func (r *RabbitMQ) processPayment(paymentMessage PaymentMessage) (PaymentResult,
 	return PaymentResult{
 		TransactionID: payment.TransactionID,
 		Status:        payment.Status,
-		ErrorCode:     payment.ErrorCode,
-		Error:         payment.Error,
-		NewBalance:    payment.NewBalance,
+		ErrorCode:     *payment.ErrorCode,
+		Error:         *payment.Error,
+		NewBalance:    *payment.NewBalance,
 	}, nil
 }
 

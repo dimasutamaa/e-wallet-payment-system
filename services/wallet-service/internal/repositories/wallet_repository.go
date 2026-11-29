@@ -141,8 +141,8 @@ func (r *WalletRepository) ProcessPayment(transactionID, userID string, amount i
 		}
 		if !time.Now().Before(expiresAt) {
 			payment.Status = "EXPIRED"
-			payment.ErrorCode = "PAYMENT_EXPIRED"
-			payment.Error = "Payment request has expired"
+			*payment.ErrorCode = "PAYMENT_EXPIRED"
+			*payment.Error = "Payment request has expired"
 			return tx.Create(&payment).Error
 		}
 
@@ -151,8 +151,8 @@ func (r *WalletRepository) ProcessPayment(transactionID, userID string, amount i
 			First(&wallet, "user_id = ?", userID).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			payment.Status = "FAILED"
-			payment.ErrorCode = "WALLET_NOT_FOUND"
-			payment.Error = "Wallet not found"
+			*payment.ErrorCode = "WALLET_NOT_FOUND"
+			*payment.Error = "Wallet not found"
 			return tx.Create(&payment).Error
 		}
 		if err != nil {
@@ -161,9 +161,8 @@ func (r *WalletRepository) ProcessPayment(transactionID, userID string, amount i
 
 		if wallet.Balance < amount {
 			payment.Status = "FAILED"
-			payment.ErrorCode = "INSUFFICIENT_FUNDS"
-			payment.Error = "Insufficient wallet balance"
-			payment.NewBalance = wallet.Balance
+			*payment.ErrorCode = "INSUFFICIENT_FUNDS"
+			*payment.Error = "Insufficient wallet balance"
 			return tx.Create(&payment).Error
 		}
 
@@ -171,7 +170,7 @@ func (r *WalletRepository) ProcessPayment(transactionID, userID string, amount i
 		if err := tx.Model(&wallet).UpdateColumn("balance", wallet.Balance).Error; err != nil {
 			return err
 		}
-		payment.NewBalance = wallet.Balance
+		*payment.NewBalance = wallet.Balance
 		return tx.Create(&payment).Error
 	})
 	return &payment, err

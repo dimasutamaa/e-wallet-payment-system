@@ -23,8 +23,8 @@ type WalletPayment struct {
 	UserID        string `gorm:"not null;index"`
 	Amount        int64  `gorm:"not null"`
 	Status        string `gorm:"not null"`
-	ErrorCode     string
-	Error         string
-	NewBalance    int64
+	ErrorCode     *string
+	Error         *string
+	NewBalance    *int64
 	CreatedAt     time.Time
 }
