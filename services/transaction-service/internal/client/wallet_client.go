@@ -30,11 +30,6 @@ type TopUpResponse struct {
 	NewBalance int64 `json:"newBalance"`
 }
 
-type TransferRequest struct {
-	ToUserID string `json:"toUserID"`
-	Amount   int64  `json:"amount"`
-}
-
 func (a *WalletClient) Credit(userID string, amount int64) (int64, error) {
 	serviceURL := a.baseURL + "/wallet/credit"
 
