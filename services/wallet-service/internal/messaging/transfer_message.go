@@ -12,6 +12,7 @@ type TransferMessage struct {
 type TransferResult struct {
 	TransactionID string `json:"transactionID"`
 	Status        string `json:"status"`
+	ErrorCode     string `json:"errorCode,omitempty"`
 	Error         string `json:"error,omitempty"`
 }
 

@@ -94,6 +94,12 @@ func (r *RabbitMQ) ConsumeTransferCommands() error {
 			continue
 		}
 
+		if transfer.TransactionID == "" {
+			log.Println("Invalid transfer message: missing transaction ID")
+			message.Nack(false, false)
+			continue
+		}
+
 		result, err := r.processTransfer(transfer)
 		if err != nil {
 			log.Println("Transfer processing failed:", err)
@@ -114,33 +120,40 @@ func (r *RabbitMQ) ConsumeTransferCommands() error {
 }
 
 func (r *RabbitMQ) processTransfer(message TransferMessage) (TransferResult, error) {
-	result := TransferResult{
-		TransactionID: message.TransactionID,
-	}
-
-	err := r.walletService.Transfer(
+	result, err := r.walletService.Transfer(
 		message.TransactionID,
 		message.FromUserID,
 		message.ToUserID,
 		message.Amount,
 	)
 
-	if err == nil {
-		result.Status = "COMPLETED"
-		return result, nil
+	switch {
+	case errors.Is(err, services.ErrSameWallet), errors.Is(err, services.ErrTransferDetails):
+		return TransferResult{
+			TransactionID: message.TransactionID,
+			Status:        "FAILED",
+			ErrorCode:     "INVALID_REQUEST",
+			Error:         err.Error(),
+		}, nil
+	case errors.Is(err, repositories.ErrTransferIDConflict):
+		return TransferResult{
+			TransactionID: message.TransactionID,
+			Status:        "FAILED",
+			ErrorCode:     "TRANSACTION_ID_CONFLICT",
+			Error:         err.Error(),
+		}, nil
 	}
 
-	if errors.Is(err, services.ErrSameWallet) ||
-		errors.Is(err, repositories.ErrInsufficientFunds) ||
-		errors.Is(err, repositories.ErrWalletNotFound) ||
-		errors.Is(err, repositories.ErrTransferIDConflict) {
-
-		result.Status = "FAILED"
-		result.Error = err.Error()
-		return result, nil
+	if err != nil {
+		return TransferResult{}, err
 	}
 
-	return TransferResult{}, err
+	return TransferResult{
+		TransactionID: result.TransactionID,
+		Status:        result.Status,
+		ErrorCode:     *result.ErrorCode,
+		Error:         *result.Error,
+	}, nil
 }
 
 func (r *RabbitMQ) publishTransferResult(ctx context.Context, result TransferResult) error {

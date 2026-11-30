@@ -15,6 +15,9 @@ type WalletTransfer struct {
 	FromUserID    string `gorm:"not null;index"`
 	ToUserID      string `gorm:"not null;index"`
 	Amount        int64  `gorm:"not null"`
+	Status        string `gorm:"not null"`
+	ErrorCode     *string
+	Error         *string
 	CreatedAt     time.Time
 }
 
