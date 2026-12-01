@@ -164,34 +164,6 @@ func (s *TransactionService) Pay(ctx context.Context, userID, transactionID stri
 	return response, nil
 }
 
-func (s *TransactionService) GetPaymentRequest(userID, transactionID string) (*dto.PaymentRequestResponse, error) {
-	transaction, err := s.trxRepository.GetByID(transactionID)
-	if errors.Is(err, gorm.ErrRecordNotFound) || (err == nil && transaction.Type != "PAYMENT") {
-		return nil, repositories.ErrTransactionNotFound
-	}
-	if err != nil {
-		return nil, err
-	}
-	if transaction.UserID != userID {
-		return nil, repositories.ErrPaymentForbidden
-	}
-	if transaction.ExpiresAt == nil {
-		return nil, errors.New("payment request is missing its expiry")
-	}
-	if transaction.Status == "REQUESTED" && !time.Now().Before(*transaction.ExpiresAt) {
-		if err := s.trxRepository.UpdateStatus(transactionID, "EXPIRED", "Payment request has expired", nil); err != nil {
-			return nil, err
-		}
-		transaction.Status = "EXPIRED"
-	}
-	return &dto.PaymentRequestResponse{
-		TransactionID: transaction.ID,
-		Status:        transaction.Status,
-		ExpiresAt:     *transaction.ExpiresAt,
-		Message:       "Payment request status",
-	}, nil
-}
-
 func (s *TransactionService) GetTransactionHistory(userID string, page, limit int) (*dto.TransactionHistoryResponse, error) {
 	if page < 1 || limit < 1 {
 		return nil, errors.New("page and limit must be positive")

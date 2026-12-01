@@ -141,29 +141,6 @@ func (h *TransactionHandler) Pay(c *gin.Context) {
 	c.JSON(http.StatusOK, result)
 }
 
-// GET /transactions/pay/:transactionID
-func (h *TransactionHandler) GetPaymentRequest(c *gin.Context) {
-	userID := c.GetHeader("X-User-ID")
-	if userID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Missing required header: X-User-ID"})
-		return
-	}
-
-	result, err := h.transactionService.GetPaymentRequest(userID, c.Param("transactionID"))
-	if err != nil {
-		switch {
-		case errors.Is(err, repositories.ErrTransactionNotFound):
-			c.JSON(http.StatusNotFound, gin.H{"error": "Payment request not found"})
-		case errors.Is(err, repositories.ErrPaymentForbidden):
-			c.JSON(http.StatusForbidden, gin.H{"error": "Payment request belongs to another user"})
-		default:
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Unexpected error occurred"})
-		}
-		return
-	}
-	c.JSON(http.StatusOK, result)
-}
-
 // GET /transactions/history
 func (h *TransactionHandler) GetTransactionHistory(c *gin.Context) {
 	userID := c.GetHeader("X-User-ID")
