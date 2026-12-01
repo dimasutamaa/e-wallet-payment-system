@@ -41,10 +41,15 @@ func main() {
 	router := gin.Default()
 	routes.SetupRouter(router, walletHandler)
 
-	// Process transfer requests in the background
+	// Process transaction requests in the background
 	go func() {
 		if err := rabbitMQ.ConsumeTransferCommands(); err != nil {
 			log.Fatalf("[RabbitMQ] transfer command consumer stopped: %v", err)
+		}
+	}()
+	go func() {
+		if err := rabbitMQ.ConsumePaymentCommands(); err != nil {
+			log.Fatalf("[RabbitMQ] payment command consumer stopped: %v", err)
 		}
 	}()
 
@@ -62,7 +67,7 @@ func initDatabase() (*gorm.DB, error) {
 		return nil, fmt.Errorf("Failed to connect to PostgreSQL: %w", err)
 	}
 
-	if err := db.AutoMigrate(&models.Wallet{}); err != nil {
+	if err := db.AutoMigrate(&models.Wallet{}, &models.WalletTransfer{}, &models.WalletPayment{}); err != nil {
 		return nil, fmt.Errorf("Failed to migrate database: %w", err)
 	}
 
