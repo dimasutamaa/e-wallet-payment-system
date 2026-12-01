@@ -257,13 +257,20 @@ func (r *RabbitMQ) processPayment(paymentMessage PaymentMessage) (PaymentResult,
 		return PaymentResult{}, err
 	}
 
-	return PaymentResult{
-		TransactionID: payment.TransactionID,
-		Status:        payment.Status,
-		ErrorCode:     *payment.ErrorCode,
-		Error:         *payment.Error,
-		NewBalance:    *payment.NewBalance,
-	}, nil
+	var result PaymentResult
+	result.TransactionID = payment.TransactionID
+	result.Status = payment.Status
+	if payment.ErrorCode != nil {
+		result.ErrorCode = *payment.ErrorCode
+	}
+	if payment.Error != nil {
+		result.Error = *payment.Error
+	}
+	if payment.NewBalance != nil {
+		result.NewBalance = *payment.NewBalance
+	}
+
+	return result, nil
 }
 
 func (r *RabbitMQ) publishPaymentResult(ctx context.Context, result PaymentResult) error {
