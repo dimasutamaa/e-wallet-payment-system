@@ -42,6 +42,18 @@ func main() {
 	router.POST("/api/v1/auth/login", authProxy)
 	router.POST("/api/v1/auth/logout", authMiddleware.LogoutAuth(), authProxy)
 
+	// Wallet Service
+	walletProxy := gateway.NewProxy(cfg.WalletServiceBaseURL)
+	router.GET("/api/v1/wallet/balance", authMiddleware.Auth(), walletProxy)
+
+	// Transaction Service
+	transactionProxy := gateway.NewProxy(cfg.TransactionServiceBaseURL)
+	router.POST("/api/v1/transactions/topup", authMiddleware.Auth(), transactionProxy)
+	router.POST("/api/v1/transactions/transfer", authMiddleware.Auth(), transactionProxy)
+	router.POST("/api/v1/transactions/pay", authMiddleware.Auth(), transactionProxy)
+	router.POST("/api/v1/transactions/pay/:id", authMiddleware.Auth(), transactionProxy)
+	router.GET("/api/v1/transactions/history", authMiddleware.Auth(), transactionProxy)
+
 	router.Run(":8080")
 }
 

@@ -27,7 +27,7 @@ type ValidateTokenResponse struct {
 }
 
 func (a *AuthClient) IsTokenUsable(c context.Context, tokenID string) (bool, error) {
-	checkTokenURL := a.baseURL + "auth/token/" + tokenID + "/usability"
+	checkTokenURL := a.baseURL + "/auth/token/" + tokenID + "/usability"
 	request, err := http.NewRequestWithContext(c, http.MethodGet, checkTokenURL, nil)
 	if err != nil {
 		return false, err
