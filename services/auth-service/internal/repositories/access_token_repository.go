@@ -22,14 +22,6 @@ func (r *AccessTokenRepository) Create(token *models.AccessToken) error {
 	return nil
 }
 
-func (r *AccessTokenRepository) FindByID(id string) (*models.AccessToken, error) {
-	var token models.AccessToken
-	if err := r.db.First(&token, "id = ?", id).Error; err != nil {
-		return nil, err
-	}
-	return &token, nil
-}
-
 func (r *AccessTokenRepository) Revoke(id string, userID string) error {
 	result := r.db.Model(&models.AccessToken{}).
 		Where("id = ? AND user_id = ? AND revoked = ?", id, userID, false).
