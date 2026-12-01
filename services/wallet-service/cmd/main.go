@@ -67,7 +67,7 @@ func initDatabase() (*gorm.DB, error) {
 		return nil, fmt.Errorf("Failed to connect to PostgreSQL: %w", err)
 	}
 
-	if err := db.AutoMigrate(&models.Wallet{}, &models.WalletPayment{}); err != nil {
+	if err := db.AutoMigrate(&models.Wallet{}, &models.WalletTransfer{}, &models.WalletPayment{}); err != nil {
 		return nil, fmt.Errorf("Failed to migrate database: %w", err)
 	}
 

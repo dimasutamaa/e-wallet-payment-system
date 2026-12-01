@@ -120,7 +120,7 @@ func (r *RabbitMQ) ConsumeTransferCommands() error {
 }
 
 func (r *RabbitMQ) processTransfer(message TransferMessage) (TransferResult, error) {
-	result, err := r.walletService.Transfer(
+	transfer, err := r.walletService.Transfer(
 		message.TransactionID,
 		message.FromUserID,
 		message.ToUserID,
@@ -148,12 +148,17 @@ func (r *RabbitMQ) processTransfer(message TransferMessage) (TransferResult, err
 		return TransferResult{}, err
 	}
 
-	return TransferResult{
-		TransactionID: result.TransactionID,
-		Status:        result.Status,
-		ErrorCode:     *result.ErrorCode,
-		Error:         *result.Error,
-	}, nil
+	var result TransferResult
+	result.TransactionID = transfer.TransactionID
+	result.Status = transfer.Status
+	if transfer.ErrorCode != nil {
+		result.ErrorCode = *transfer.ErrorCode
+	}
+	if transfer.Error != nil {
+		result.Error = *transfer.Error
+	}
+
+	return result, nil
 }
 
 func (r *RabbitMQ) publishTransferResult(ctx context.Context, result TransferResult) error {
