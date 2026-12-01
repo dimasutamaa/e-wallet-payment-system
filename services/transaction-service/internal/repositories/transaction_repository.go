@@ -50,8 +50,10 @@ func (r *TransactionRepository) GetByID(trxID string) (*models.Transaction, erro
 }
 
 func (r *TransactionRepository) GetHistoryByUserID(userID string, page, limit int) ([]models.Transaction, int64, error) {
+	excludedStatus := []string{"REQUESTED", "EXPIRED", "FAILED"}
 	query := r.db.Model(&models.Transaction{}).
-		Where("user_id = ? OR to_user_id = ?", userID, userID)
+		Where("(user_id = ? OR to_user_id = ?)", userID, userID).
+		Where("status NOT IN ? OR (type = ? AND status = ? AND user_id = ?)", excludedStatus, "TRANSFER", "FAILED", userID)
 
 	var total int64
 	if err := query.Count(&total).Error; err != nil {
