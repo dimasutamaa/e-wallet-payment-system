@@ -36,3 +36,24 @@ type PayResponse struct {
 	Message       string `json:"message"`
 	NewBalance    int64  `json:"newBalance,omitempty"`
 }
+
+type TransactionHistoryResponse struct {
+	Transactions []TransactionHistoryItem `json:"transactions"`
+	Pagination   TransactionHistoryPage   `json:"pagination"`
+}
+
+type TransactionHistoryItem struct {
+	TransactionID string    `json:"transactionID"`
+	Type          string    `json:"type"`
+	Amount        int64     `json:"amount"`
+	From          string    `json:"from,omitempty"`
+	To            string    `json:"to,omitempty"`
+	Timestamp     time.Time `json:"timestamp"`
+	Status        string    `json:"status"`
+}
+
+type TransactionHistoryPage struct {
+	CurrentPage int   `json:"currentPage"`
+	TotalPages  int64 `json:"totalPages"`
+	TotalItems  int64 `json:"totalItems"`
+}

@@ -192,6 +192,78 @@ func (s *TransactionService) GetPaymentRequest(userID, transactionID string) (*d
 	}, nil
 }
 
+func (s *TransactionService) GetTransactionHistory(userID string, page, limit int) (*dto.TransactionHistoryResponse, error) {
+	if page < 1 || limit < 1 {
+		return nil, errors.New("page and limit must be positive")
+	}
+
+	transactions, total, err := s.trxRepository.GetHistoryByUserID(userID, page, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	items := make([]dto.TransactionHistoryItem, 0, len(transactions))
+	for _, transaction := range transactions {
+		item := dto.TransactionHistoryItem{
+			TransactionID: transaction.ID,
+			Amount:        transaction.Amount,
+			Timestamp:     transaction.CreatedAt,
+		}
+
+		switch transaction.Type {
+		case "TOPUP":
+			item.Type = "topup"
+			item.To = transaction.UserID
+		case "TRANSFER":
+			item.Type = "transfer_out"
+			item.From = transaction.UserID
+			if transaction.ToUserID != nil {
+				item.To = *transaction.ToUserID
+				if *transaction.ToUserID == userID {
+					item.Type = "transfer_in"
+					item.From = transaction.UserID
+					item.To = userID
+				}
+			}
+		case "PAYMENT":
+			item.Type = "payment"
+			item.From = transaction.UserID
+			if transaction.MerchantID != nil {
+				item.To = *transaction.MerchantID
+			}
+		default:
+			return nil, errors.New("transaction has an unsupported type")
+		}
+
+		switch transaction.Status {
+		case "SUCCESS", "COMPLETED":
+			item.Status = "completed"
+		case "PENDING", "REQUESTED":
+			item.Status = "pending"
+		case "FAILED", "EXPIRED":
+			item.Status = "failed"
+		default:
+			return nil, errors.New("transaction has an unsupported status")
+		}
+
+		items = append(items, item)
+	}
+
+	totalPages := int64(0)
+	if total > 0 {
+		totalPages = (total-1)/int64(limit) + 1
+	}
+
+	return &dto.TransactionHistoryResponse{
+		Transactions: items,
+		Pagination: dto.TransactionHistoryPage{
+			CurrentPage: page,
+			TotalPages:  totalPages,
+			TotalItems:  total,
+		},
+	}, nil
+}
+
 var (
 	ErrSelfTransfer      = errors.New("sender and recipient must be different")
 	ErrTransferPublish   = errors.New("could not queue transfer")

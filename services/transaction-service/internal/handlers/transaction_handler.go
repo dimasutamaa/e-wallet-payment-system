@@ -3,7 +3,9 @@ package handlers
 import (
 	"context"
 	"errors"
+	"log"
 	"net/http"
+	"strconv"
 	"transaction-service/internal/client"
 	"transaction-service/internal/dto"
 	"transaction-service/internal/repositories"
@@ -157,6 +159,34 @@ func (h *TransactionHandler) GetPaymentRequest(c *gin.Context) {
 		default:
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Unexpected error occurred"})
 		}
+		return
+	}
+	c.JSON(http.StatusOK, result)
+}
+
+// GET /transactions/history
+func (h *TransactionHandler) GetTransactionHistory(c *gin.Context) {
+	userID := c.GetHeader("X-User-ID")
+	if userID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Missing required header: X-User-ID"})
+		return
+	}
+
+	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if err != nil || page < 1 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "page must be a positive integer"})
+		return
+	}
+	limit, err := strconv.Atoi(c.DefaultQuery("limit", "10"))
+	if err != nil || limit < 1 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "limit must be a positive integer"})
+		return
+	}
+
+	result, err := h.transactionService.GetTransactionHistory(userID, page, limit)
+	if err != nil {
+		log.Println("[ERROR] " + err.Error())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not retrieve transaction history"})
 		return
 	}
 	c.JSON(http.StatusOK, result)
